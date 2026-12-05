@@ -77,6 +77,15 @@ g++ -std=c++11 -Wall -Wextra -pedantic src/main.cpp -o debate_tracker
 
 The working directory must be the project root because the program uses relative paths. Do not edit runtime binary files manually. CSV export does not replace the binary file as the source of truth.
 
+## Project documentation
+
+- [CA4 cumulative project report](docs/CA4_Cumulative_Project_Report.md)
+- [CA4 design](docs/CA4_Design.md)
+- [CA4 progress report](docs/CA4_Progress_Report.md)
+- [CA4 submission checklist](docs/CA4_Submission_Checklist.md)
+- [CA4 test cases](tests/CA4_Test_Cases.md)
+- [CA4 test results](tests/CA4_Test_Results.md)
+
 ## Repository structure
 
 - `src/main.cpp` — complete application source.
