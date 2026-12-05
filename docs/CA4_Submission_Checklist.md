@@ -18,23 +18,25 @@ Use this checklist to track the final CA4 submission. Mark an item complete only
 
 - [x] Add CA4 design documentation.
 - [x] Add CA4 progress report.
+- [x] Add cumulative CA1–CA4 project report.
 - [x] Add CA4 test cases and a smoke-test script.
 - [x] Add a CA4 GitHub Actions build/smoke workflow.
-- [ ] Update final test results after the CI workflow runs.
+- [x] Update final test results after the CI workflow passed.
+- [x] Update README with CA4 features and build instructions.
 - [ ] Run and record the application on Windows/MinGW.
 - [ ] Capture genuine screenshots for the final demonstration.
-- [ ] Update/prepare the final cumulative project report with actual test evidence.
-- [ ] Review the PR and merge after successful checks.
+- [ ] Incorporate written faculty feedback, if supplied.
+- [ ] Review the PR and merge after checks and manual review are complete.
 
 ## Final demonstration and viva
 
 - [ ] Demonstrate Create, Read, Search, Update and Delete.
-- [ ] Demonstrate an invalid operation and explain the caught custom exception.
+- [ ] Demonstrate duplicate-ID and same-round conflict exceptions.
 - [ ] Explain the function template and class template.
 - [ ] Demonstrate vector sorting and list sorting.
 - [ ] Demonstrate `find_if` and `count_if`.
 - [ ] Export CSV and open it in a spreadsheet application.
-- [ ] Explain what remains out of scope (manual pairings; no random draw/bracket generation).
+- [ ] Explain the remaining scope boundaries (manual pairings; no random draw/bracket generation).
 
 ## Academic integrity
 
