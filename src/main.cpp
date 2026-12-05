@@ -996,12 +996,12 @@ int main() {
                 case 7: compareMatches(); break;
                 case 8: showStlReports(); break;
                 case 9: exportMatchesToCsv(); break;
-                case 0: cout << "Exiting. Records remain saved.\\n"; break;
+                case 0: cout << "Exiting. Records remain saved.\n"; break;
             }
         } catch (const MatchException& error) {
-            cout << "Application error: " << error.what() << '\\n';
+            cout << "Application error: " << error.what() << '\n';
         } catch (const exception& error) {
-            cout << "Unexpected error: " << error.what() << '\\n';
+            cout << "Unexpected error: " << error.what() << '\n';
         }
     } while (choice != 0);
 
