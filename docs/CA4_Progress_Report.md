@@ -2,98 +2,54 @@
 
 **Course:** CAP455 — Object-Oriented Programming using C++  
 **Student:** Yashodip Prabhakar Deore  
-**Registration / Roll:** 12620514 / 42  
+**Reg/Roll Number:** 12620514 / 42  
 **Faculty:** Prof. Adarsh Singh  
-**Session:** 2026–27  
 **Repository:** https://github.com/yashodipdeore2006/Debate_Competition_Draw_and_Scoring  
 **Development branch:** `ca4-integrate-and-defend`
 
-## 1. Project continuity
+## Phase progression
 
-CA4 extends the same Debate Competition Draw and Scoring application developed in CA1, CA2 and CA3.
-
-| Phase | Scope | CA4 status |
+| Phase | Scope | Status |
 |---|---|---|
-| CA1 — Design and Create | Entity class, validation, fixed array, pointers, static/inline/friend concepts, in-memory Create/Read | Retained |
-| CA2 — Persist and Search | Constructors/destructor, fixed-size binary records, persistence, seekg search and seekp update | Retained |
-| CA3 — Reuse and Delete | Inheritance, polymorphism, operators, type conversion, dynamic allocation, safe full Update/Delete | Retained |
-| CA4 — Integrate and Defend | CRUD integration, custom exceptions, templates, STL algorithms and advanced feature | Implemented in this branch; automated/manual verification tracked below |
+| CA1 | In-memory Create/Read, class design, validation, array of objects, pointers, friend/static/inline/this/string concepts | Baseline retained |
+| CA2 | Constructors/destructor, binary fixed records, persistence, seekg search and seekp score update | Merged into `main` |
+| CA3 | Inheritance, operators, type conversion, dynamic allocation, virtual functions/destructor, safe full update/delete | Merged into `main` |
+| CA4 | Full CRUD integration, custom exceptions, function/class templates, STL vector/list algorithms and CSV export | Implemented on this branch; automated CI passed |
 
-## 2. CA4 implementation
+## CA4 implementation
 
-### 2.1 Full CRUD integration
+- Retained the existing menu-driven Create, Read, Search, Update and Delete workflows.
+- Added custom `MatchException`, `throw` paths for invalid business operations and menu-level `try`/`catch` recovery.
+- Added function templates `printMatchRange<Iterator>()` and `findMatchById<Iterator>()`.
+- Added class template `MatchCollection<Container>`, instantiated with `std::vector` and `std::list`.
+- Used `std::sort` for vector ordering, `list::sort` for list ordering, `std::find_if` for match lookup and `std::count_if` for practice-match count.
+- Added CSV export to `data/debate_matches_export.csv`, with quoted text fields and embedded-quote escaping.
+- Preserved CA3's tagged binary data format and CA1–CA3 capabilities.
 
-The existing Create, Read, Search, Update and Delete functions are retained in one menu-driven application. Official and practice match types continue to share the polymorphic `MatchBase*` registry and tagged binary persistence.
+## Verification record
 
-### 2.2 Exception handling
+**GitHub Actions:** [CA4 C++11 Build and Smoke Test — run 47507486701](https://github.com/yashodipdeore2006/Debate_Competition_Draw_and_Scoring/actions/runs/47507486701)
 
-- Added `MatchException`, derived from `std::runtime_error`.
-- Added `throw` paths for duplicate IDs, pairing conflicts, missing records and failed persistence operations.
-- Added a `try`/multiple-`catch` boundary around menu operations so a recoverable error does not terminate the application.
+- Date: 5 December 2026.
+- Compiler: GCC 15.2.0 on Ubuntu.
+- Build: passed with `-std=c++11 -Wall -Wextra -pedantic -Werror`.
+- Smoke test: passed. It created official and practice records, verified duplicate-ID and same-round conflict exception handling, exercised the templates and STL reporting path, checked `find_if`/`count_if`, and verified CSV export and escaping.
 
-### 2.3 Templates
+Full status is in `../tests/CA4_Test_Results.md`.
 
-- Function template `printMatchRange<Iterator>()` prints match collections.
-- Function template `findMatchById<Iterator>()` locates matches using `std::find_if`.
-- Class template `MatchCollection<Container>` wraps a supplied STL container and is instantiated with both vector and list.
+## Documentation and submission status
 
-### 2.4 STL containers and algorithms
+- CA4 design document and cumulative CA1–CA4 project report added.
+- CA4 checklist and test cases added.
+- README updated with build instructions, menu and runtime files.
+- Automated build/smoke workflow added.
 
-- `std::vector<MatchBase*>` stores a report snapshot and is sorted by combined match score using `std::sort` and the existing overloaded `operator<`.
-- `std::list<MatchBase*>` stores a second report snapshot and is sorted by match ID using `list::sort`.
-- `std::find_if` locates a requested match ID.
-- `std::count_if` counts practice matches.
+Still required from the student: Windows/MinGW run, genuine screenshots, manual invalid/boundary and CRUD regression checks, faculty feedback incorporation if applicable, and individual viva preparation.
 
-### 2.5 Advanced feature: CSV export
+## Scope note
 
-Menu option 9 exports all loaded match records to `data/debate_matches_export.csv`. It includes type, ID, round, teams, motion, scores and result. Text fields use CSV quote escaping. The original tagged binary file remains the source of truth.
+Pairings remain manually entered. Automatic/random draw generation, tournament bracket generation, databases, authentication and multi-user concurrency remain outside the approved scope.
 
-## 3. Menu after CA4
+## Academic integrity
 
-1. Create official or practice match
-2. View all matches
-3. Search by match ID
-4. Update complete match details and scores
-5. Delete with confirmation
-6. Display competition summary
-7. Compare two matches
-8. STL reports (vector, list, sorting, find_if, count_if)
-9. Export all matches to CSV
-0. Exit
-
-## 4. Build
-
-From the repository root:
-
-```bash
-g++ -std=c++11 -Wall -Wextra -pedantic src/main.cpp -o debate_tracker
-./debate_tracker
-```
-
-On Windows PowerShell:
-
-```powershell
-g++ -std=c++11 -Wall -Wextra -pedantic .\src\main.cpp -o .\debate_tracker.exe
-.\debate_tracker.exe
-```
-
-The `data/` directory must exist and the application should be run from the repository root.
-
-## 5. Verification status
-
-A repository smoke test and GitHub Actions workflow have been added. The workflow is intended to compile with C++11 warnings enabled and run a scripted end-to-end path covering Create, STL reporting, find_if/count_if, CSV export and exit.
-
-Do not treat a workflow as passed until its run is green. The student's Windows/MinGW run, screenshots and full manual normal/invalid/boundary tests remain pending until actually performed and recorded in `tests/CA4_Test_Results.md`.
-
-## 6. Remaining submission actions
-
-- Review the pull request diff and merge only after checks pass.
-- Run the application on the student's Windows/MinGW setup.
-- Capture genuine screenshots for create, read, search, update, delete, STL reporting and CSV output.
-- Test invalid/duplicate IDs, invalid score boundaries, pairing conflicts, cancelled Update/Delete, CSV write failure and persistence after restart.
-- Update this report and the result table with observed evidence.
-- Prepare to explain and modify every submitted line during the individual viva.
-
-## 7. Academic integrity
-
-This is individual academic work. AI assistance used for implementation planning, code changes and documentation must be disclosed in the final report according to faculty requirements. The student must review, understand, explain and be able to modify the submitted implementation.
+AI assistance used during implementation and documentation must be disclosed according to faculty requirements. The student must understand, explain and be able to modify every submitted line.
