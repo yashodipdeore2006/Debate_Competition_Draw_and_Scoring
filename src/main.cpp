@@ -9,6 +9,10 @@
 #include <cstdio>
 #include <new>
 #include <cstdlib>
+#include <algorithm>
+#include <vector>
+#include <list>
+#include <stdexcept>
 
 using namespace std;
 
@@ -19,6 +23,13 @@ const char BACKUP_FILE[] = "data/debate_matches.bak";
 const int MAX_MATCHES = 100;
 const int MIN_SCORE = 0;
 const int MAX_SCORE = 100;
+const char CSV_EXPORT_FILE[] = "data/debate_matches_export.csv";
+
+// CA4 custom exception used for recoverable application-level failures.
+class MatchException : public runtime_error {
+public:
+    explicit MatchException(const string& message) : runtime_error(message) {}
+};
 
 // Original CA2 record layout. It is retained only to import existing CA2 files.
 struct LegacyDebateMatchRecord {
@@ -338,6 +349,40 @@ bool dynamicallyAllocated[MAX_MATCHES] = {};
 int matchCount = 0;
 int officialCount = 0;
 
+// CA4 class template: a small reusable wrapper around an STL container.
+// It is instantiated with both vector and list in the reporting workflow.
+template <typename Container>
+class MatchCollection {
+private:
+    Container records;
+
+public:
+    void add(const typename Container::value_type& value) {
+        records.push_back(value);
+    }
+
+    Container& values() { return records; }
+    const Container& values() const { return records; }
+
+    size_t size() const { return records.size(); }
+};
+
+// CA4 function template: display any iterator range of MatchBase pointers.
+template <typename Iterator>
+void printMatchRange(Iterator first, Iterator last) {
+    for (; first != last; ++first) {
+        if (*first != NULL) cout << **first;
+    }
+}
+
+// CA4 function template using find_if to locate a record in a vector/list range.
+template <typename Iterator>
+Iterator findMatchById(Iterator first, Iterator last, const string& id) {
+    return find_if(first, last, [&id](const MatchBase* match) {
+        return match != NULL && match->getMatchId() == id;
+    });
+}
+
 void clearMatchRegistry() {
     for (int i = 0; i < matchCount; ++i) {
         if (dynamicallyAllocated[i]) {
@@ -616,13 +661,11 @@ void addMatch() {
     }
 
     if (findMatchIndex(candidate->getMatchId()) >= 0) {
-        cout << "Duplicate match ID. Record rejected.\n";
-        return;
+        throw MatchException("Duplicate match ID. Record rejected.");
     }
     if (teamAlreadyUsedInRound(candidate->getRoundName(), candidate->getTeamOne()) ||
         teamAlreadyUsedInRound(candidate->getRoundName(), candidate->getTeamTwo())) {
-        cout << "A team is already assigned to another match in this round.\n";
-        return;
+        throw MatchException("A team is already assigned to another match in this round.");
     }
 
     DebateMatchRecord record = *candidate; // user-defined conversion to storage record.
@@ -637,8 +680,7 @@ void addMatch() {
 
     if (!appendRecord(record)) {
         if (ownsCandidate) delete candidate;
-        cout << "Could not append the match to the binary file.\n";
-        return;
+        throw MatchException("Could not append the match to the binary file.");
     }
 
     if (type == 1) {
@@ -680,8 +722,7 @@ void searchMatch() {
     if (!readRequiredLine(cin, "Enter match ID to search: ", id)) return;
     streamoff position = findMatchFilePosition(id);
     if (position == -2) {
-        cout << "Could not search the binary data file; check its integrity.\n";
-        return;
+        throw MatchException("Could not search the binary data file; check its integrity.");
     }
     if (position == -1) {
         cout << "Match not found.\n";
@@ -698,8 +739,7 @@ void updateMatch() {
     if (!readRequiredLine(cin, "Enter match ID to update: ", id)) return;
     int index = findMatchIndex(id);
     if (index < 0) {
-        cout << "Match not found.\n";
-        return;
+        throw MatchException("Match not found.");
     }
 
     MatchBase* current = matches[index];
@@ -710,17 +750,14 @@ void updateMatch() {
         !readRequiredLine(cin, "New Team 2 name: ", secondTeam) ||
         !readRequiredLine(cin, "New debate motion: ", motion)) return;
     if (firstTeam == secondTeam) {
-        cout << "A team cannot debate against itself. Update rejected.\n";
-        return;
+        throw MatchException("A team cannot debate against itself. Update rejected.");
     }
     if (!validFieldLengths(id, round, firstTeam, secondTeam, motion)) {
-        cout << "One or more fields exceed fixed storage capacity. Update rejected.\n";
-        return;
+        throw MatchException("One or more fields exceed fixed storage capacity. Update rejected.");
     }
     if (teamAlreadyUsedInRound(round, firstTeam, id) ||
         teamAlreadyUsedInRound(round, secondTeam, id)) {
-        cout << "A team is already assigned in another match in this round. Update rejected.\n";
-        return;
+        throw MatchException("A team is already assigned in another match in this round. Update rejected.");
     }
     int firstScore = 0, secondScore = 0;
     if (!readIntegerLine(cin, "New Team 1 score (0-100): ", 0, 100, firstScore) ||
@@ -741,12 +778,10 @@ void updateMatch() {
     updated.teamTwoScore = secondScore;
 
     if (!replaceFileSafely(id, &updated, false)) {
-        cout << "Update failed. Original file was retained.\n";
-        return;
+        throw MatchException("Update failed. Original file was retained.");
     }
     if (!loadMatches()) {
-        cout << "Update was written, but the in-memory reload failed. Restart and inspect the data file.\n";
-        return;
+        throw MatchException("Update was written, but the in-memory reload failed. Restart and inspect the data file.");
     }
     cout << "Match updated successfully.\n";
 }
@@ -756,8 +791,7 @@ void deleteMatch() {
     if (!readRequiredLine(cin, "Enter match ID to delete: ", id)) return;
     int index = findMatchIndex(id);
     if (index < 0) {
-        cout << "Match not found.\n";
-        return;
+        throw MatchException("Match not found.");
     }
     cout << "Selected record:\n" << *matches[index];
     int confirmation = 0;
@@ -767,12 +801,10 @@ void deleteMatch() {
         return;
     }
     if (!replaceFileSafely(id, NULL, true)) {
-        cout << "Deletion failed. Original file was retained.\n";
-        return;
+        throw MatchException("Deletion failed. Original file was retained.");
     }
     if (!loadMatches()) {
-        cout << "Deletion was written, but the in-memory reload failed. Restart and inspect the data file.\n";
-        return;
+        throw MatchException("Deletion was written, but the in-memory reload failed. Restart and inspect the data file.");
     }
     cout << "Match deleted successfully.\n";
 }
@@ -820,17 +852,118 @@ void compareMatches() {
     }
 }
 
+
+// CA4 STL workflow: vector + sort + function template + find_if + count_if + list.
+void showStlReports() {
+    if (matchCount == 0) {
+        cout << "No saved matches are available for STL reports.\n";
+        return;
+    }
+
+    MatchCollection<vector<MatchBase*> > vectorMatches;
+    MatchCollection<list<MatchBase*> > listMatches;
+
+    for (int i = 0; i < matchCount; ++i) {
+        vectorMatches.add(matches[i]);
+        listMatches.add(matches[i]);
+    }
+
+    // std::sort works with vector's random-access iterators.
+    sort(vectorMatches.values().begin(), vectorMatches.values().end(),
+         [](MatchBase* left, MatchBase* right) {
+             return *left < *right;
+         });
+
+    // list provides its own sort because std::sort does not support list iterators.
+    listMatches.values().sort([](MatchBase* left, MatchBase* right) {
+        return left->getMatchId() < right->getMatchId();
+    });
+
+    cout << "\n========== STL REPORTS ==========\n";
+    cout << "Vector sorted by combined score (then match ID):\n";
+    printMatchRange(vectorMatches.values().begin(), vectorMatches.values().end());
+
+    cout << "\nList sorted by match ID:\n";
+    printMatchRange(listMatches.values().begin(), listMatches.values().end());
+
+    string id;
+    if (readRequiredLine(cin, "Enter match ID to locate with find_if: ", id)) {
+        vector<MatchBase*>::iterator found =
+            findMatchById(vectorMatches.values().begin(),
+                          vectorMatches.values().end(), id);
+        if (found != vectorMatches.values().end()) {
+            cout << "Match found using find_if:\n" << **found;
+        } else {
+            cout << "No match found for ID " << id << ".\n";
+        }
+    }
+
+    const size_t practiceCount = static_cast<size_t>(
+        count_if(listMatches.values().begin(), listMatches.values().end(),
+                 [](const MatchBase* match) {
+                     return match->getMatchType() == "PRACTICE";
+                 }));
+
+    cout << "Practice matches counted using count_if: "
+         << practiceCount << '\n';
+    cout << "================================\n";
+}
+
+// Escape a value according to basic CSV quoting rules.
+string csvEscape(const string& value) {
+    string escaped = "\"";
+    for (size_t i = 0; i < value.size(); ++i) {
+        if (value[i] == '"') escaped += "\"\"";
+        else escaped += value[i];
+    }
+    escaped += "\"";
+    return escaped;
+}
+
+// CA4 advanced feature: export all saved official and practice records to CSV.
+void exportMatchesToCsv() {
+    ofstream output(CSV_EXPORT_FILE);
+    if (!output) {
+        throw MatchException("Cannot create CSV export file: " + string(CSV_EXPORT_FILE));
+    }
+
+    output << "match_type,match_id,round,team_one,team_two,motion,team_one_score,team_two_score,winner\n";
+
+    for (int i = 0; i < matchCount; ++i) {
+        const MatchBase& match = *matches[i];
+        output << csvEscape(match.getMatchType()) << ','
+               << csvEscape(match.getMatchId()) << ','
+               << csvEscape(match.getRoundName()) << ','
+               << csvEscape(match.getTeamOne()) << ','
+               << csvEscape(match.getTeamTwo()) << ','
+               << csvEscape(match.getDebateMotion()) << ','
+               << match.getTeamOneScore() << ','
+               << match.getTeamTwoScore() << ','
+               << csvEscape(match.getWinner()) << '\n';
+    }
+
+    output.flush();
+    if (!output.good()) {
+        throw MatchException("CSV export failed while writing data.");
+    }
+    output.close();
+
+    cout << "CSV export completed: " << CSV_EXPORT_FILE << '\n';
+}
+
 void displayMenu() {
-    cout << "\n========== DEBATE COMPETITION ==========\n"
-         << "1. Add match (official or practice)\n"
-         << "2. View all matches\n"
+    cout << "\n========== DEBATE COMPETITION — CA4 ==========\n"
+         << "1. Create match (official or practice)\n"
+         << "2. Read / view all matches\n"
          << "3. Search match by ID\n"
          << "4. Update match details and scores\n"
          << "5. Delete match\n"
          << "6. Display competition summary\n"
-         << "7. Compare two matches (operator overloads)\n"
+         << "7. Compare two matches\n"
+         << "8. STL reports (vector, list, sort, find_if, count_if)\n"
+         << "9. Export records to CSV\n"
          << "0. Exit\n"
-         << "========================================\n";
+         << "==============================================\n";
 }
 
 int main() {
@@ -844,23 +977,31 @@ int main() {
         return 1;
     }
 
-    cout << "DEBATE COMPETITION DRAW AND SCORING — CA3\n"
+    cout << "DEBATE COMPETITION DRAW AND SCORING — CA4\n"
          << "Saved matches loaded: " << matchCount << '\n'
          << "Data file: " << DATA_FILE << '\n';
 
     int choice = 0;
     do {
         displayMenu();
-        if (!readIntegerLine(cin, "Enter choice (0-7): ", 0, 7, choice)) break;
-        switch (choice) {
-            case 1: addMatch(); break;
-            case 2: viewAllMatches(); break;
-            case 3: searchMatch(); break;
-            case 4: updateMatch(); break;
-            case 5: deleteMatch(); break;
-            case 6: showSummary(); break;
-            case 7: compareMatches(); break;
-            case 0: cout << "Exiting. Records remain saved.\n"; break;
+        if (!readIntegerLine(cin, "Enter choice (0-9): ", 0, 9, choice)) break;
+        try {
+            switch (choice) {
+                case 1: addMatch(); break;
+                case 2: viewAllMatches(); break;
+                case 3: searchMatch(); break;
+                case 4: updateMatch(); break;
+                case 5: deleteMatch(); break;
+                case 6: showSummary(); break;
+                case 7: compareMatches(); break;
+                case 8: showStlReports(); break;
+                case 9: exportMatchesToCsv(); break;
+                case 0: cout << "Exiting. Records remain saved.\\n"; break;
+            }
+        } catch (const MatchException& error) {
+            cout << "Application error: " << error.what() << '\\n';
+        } catch (const exception& error) {
+            cout << "Unexpected error: " << error.what() << '\\n';
         }
     } while (choice != 0);
 
